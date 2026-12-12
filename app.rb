@@ -1,12 +1,17 @@
+require 'securerandom'
 require 'sinatra/base'
 require 'sinatra/flash'
 require_relative 'lib/wordguesser_game'
 
 class WordGuesserApp < Sinatra::Base
   enable :sessions
+  # Use a stable secret from the environment when deployed; otherwise a random one per process.
+  set :session_secret, ENV.fetch('SESSION_SECRET') { SecureRandom.hex(64) }
   register Sinatra::Flash
 
-  set :host_authorization, { permitted_hosts: [] }  
+  # Restrict allowed Host headers when PERMITTED_HOSTS (comma-separated) is set;
+  # default stays permissive so local/Codespaces development keeps working.
+  set :host_authorization, { permitted_hosts: ENV.fetch('PERMITTED_HOSTS', '').split(',').map(&:strip).reject(&:empty?) }
 
   before do
     @game = session[:game] || WordGuesserGame.new('')
